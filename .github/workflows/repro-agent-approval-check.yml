@@ -1,0 +1,29 @@
+name: agent-approval-check
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  check:
+    # issue_comment also fires on plain issues; skip those early.
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action/agent-approval-check@d305b0f28abc435c6c13fb5a49abec683fbfc74f
+        with:
+          required_approvals: 2
+          agent_emails: noreply@anthropic.com
+          agent_logins: claude[bot],claude-code[bot]
+          protected_bases: main
+          # Bare directory name: the documented setting in the report.
+          # For the safe control, change this to docs/ and run again; the same
+          # PR then gets status pending "Need 2 approvals (have 0)".
+          exempt_path_prefixes: docs
